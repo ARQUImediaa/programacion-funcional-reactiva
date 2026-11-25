@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Programación funcional y reactiva</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --fondo:#0f1626; --panel:#18223a; --texto:#eef1f8; --suave:#9aa6c0; --acento:#6ea8ff; --verde:#5fd68b; --rojo:#ff7b6e; --naranja:#f2b35e; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--fondo); color:var(--texto); font-family: "DejaVu Sans", "Segoe UI", system-ui, sans-serif; }
+  .slide { width:1280px; height:720px; padding:56px 72px; position:relative; page-break-after:always; overflow:hidden; background:var(--fondo); }
+  .slide:last-child { page-break-after:auto; }
+  .num { position:absolute; right:40px; bottom:26px; color:var(--suave); font-size:16px; }
+  h1 { font-size:58px; line-height:1.1; margin:0 0 18px; }
+  h2 { font-size:40px; margin:0 0 26px; }
+  h2 small { display:block; font-size:19px; color:var(--acento); letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
+  p, li { font-size:25px; line-height:1.45; }
+  ul { margin:0; padding-left:28px; } li { margin-bottom:12px; }
+  .suave { color:var(--suave); }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .caja { background:var(--panel); border-radius:14px; padding:22px 26px; }
+  .caja h3 { margin:0 0 10px; font-size:24px; color:var(--acento); }
+  .caja.mal h3 { color:var(--rojo); } .caja.bien h3 { color:var(--verde); }
+  pre { margin:0; font:19px/1.5 "DejaVu Sans Mono", Consolas, monospace; white-space:pre-wrap; color:#d6deeb; }
+  .k { color:#c792ea; } .f { color:#82aaff; } .c { color:#7f8aa8; } .s { color:#c3e88d; }
+  table { border-collapse:collapse; width:100%; font-size:22px; }
+  th, td { padding:12px 14px; text-align:left; border-bottom:1px solid #2a3858; }
+  th { color:var(--acento); font-weight:600; }
+  td.m { color:var(--rojo); font-weight:600; } td.b { color:var(--verde); font-weight:600; }
+  .portada { display:flex; flex-direction:column; justify-content:center; }
+  .portada .tag { color:var(--acento); font-size:22px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:18px; }
+  .chip { display:inline-block; background:#22304f; border-radius:8px; padding:3px 12px; font:22px "DejaVu Sans Mono", monospace; color:#cfe0ff; }
+  .tres { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .tres .caja p { font-size:22px; margin:0; }
+  .tres .caja .n { font-size:44px; color:var(--acento); font-weight:700; }
+</style></head><body>
+
+<section class="slide portada">
+  <div class="tag">Arquitectura de Software · 2026-2</div>
+  <h1>Programación funcional<br>y reactiva</h1>
+  <p class="suave" style="font-size:28px">Explicación y caso de prueba: un buscador con autocompletado escrito de dos maneras</p>
+  <p class="suave" style="margin-top:40px; font-size:22px">Integrantes: [nombres del grupo] · Noviembre de 2026</p>
+</section>
+
+<section class="slide">
+  <h2><small>Qué vamos a ver</small>Dos ideas y una prueba</h2>
+  <div class="tres">
+    <div class="caja"><div class="n">1</div><h3>Funcional</h3><p>Funciones puras, datos inmutables y composición. Cómo cambia la forma de escribir el código.</p></div>
+    <div class="caja"><div class="n">2</div><h3>Reactiva</h3><p>Eventos como flujos en el tiempo. Operadores para transformarlos y combinarlos.</p></div>
+    <div class="caja"><div class="n">3</div><h3>Caso de prueba</h3><p>Un autocompletado imperativo contra uno reactivo, con la misma API y las mismas teclas.</p></div>
+  </div>
+  <p class="suave" style="margin-top:36px">Todo el código corre en JavaScript con RxJS 7.8. Se abre con doble clic y no necesita internet.</p>
+  <div class="num">2</div>
+</section>
+
+<section class="slide">
+  <h2><small>Programación funcional</small>Tres ideas</h2>
+  <div class="tres">
+    <div class="caja"><h3>Funciones puras</h3><p>Misma entrada, misma salida. No leen ni cambian nada fuera de ellas. Por eso se prueban sin preparar nada.</p></div>
+    <div class="caja"><h3>Inmutabilidad</h3><p>No se modifica un dato: se crea una copia con el cambio. Nadie más ve cambiar lo suyo por sorpresa.</p></div>
+    <div class="caja"><h3>Composición</h3><p>Programas grandes armados con funciones pequeñas encadenadas, donde la salida de una es la entrada de la siguiente.</p></div>
+  </div>
+  <p class="suave" style="margin-top:30px">Funciones de orden superior: reciben o devuelven otras funciones. <span class="chip">map</span> <span class="chip">filter</span> <span class="chip">reduce</span></p>
+  <div class="num">3</div>
+</section>
+
+<section class="slide">
+  <h2><small>Programación funcional</small>Imperativo contra declarativo</h2>
+  <p class="suave" style="margin-top:-12px">Total de los pedidos pagados</p>
+  <div class="dos">
+    <div class="caja mal"><h3>Imperativo: cómo recorrer</h3><pre><span class="k">let</span> total = 0;
+<span class="k">for</span> (<span class="k">let</span> i = 0; i &lt; pedidos.length; i++) {
+  <span class="k">if</span> (pedidos[i].pagado)
+    total += pedidos[i].total;
+}</pre></div>
+    <div class="caja bien"><h3>Declarativo: qué queremos</h3><pre>pedidos
+  .<span class="f">filter</span>(p =&gt; p.pagado)
+  .<span class="f">map</span>(p =&gt; p.total)
+  .<span class="f">reduce</span>((a, b) =&gt; a + b, 0);</pre></div>
+  </div>
+  <p style="margin-top:30px">Los dos dan 400000. La segunda no tiene variable que cambie ni índice que mantener.</p>
+  <div class="num">4</div>
+</section>
+
+<section class="slide">
+  <h2><small>Programación funcional</small>Composición con <span class="chip">pipe</span></h2>
+  <div class="caja"><pre><span class="c">// El motor de búsqueda del caso de prueba: una función pura</span>
+<span class="k">const</span> <span class="f">pipe</span> = (...fns) =&gt; (valor) =&gt; fns.<span class="f">reduce</span>((acc, fn) =&gt; <span class="f">fn</span>(acc), valor);
+
+<span class="k">const</span> <span class="f">buscarEnCatalogo</span> = (catalogo, consulta, maximo = 8) =&gt;
+  <span class="f">pipe</span>(
+    <span class="f">filtrarPor</span>(<span class="f">coincideCon</span>(consulta)),   <span class="c">// función que devuelve función</span>
+    <span class="f">ordenarPor</span>(<span class="f">puntaje</span>(consulta)),     <span class="c">// copia ordenada, no muta</span>
+    <span class="f">limitar</span>(maximo)
+  )(catalogo);</pre></div>
+  <p style="margin-top:26px">El catálogo está congelado con <span class="chip">Object.freeze</span>. Una prueba confirma que después de buscar sigue igual.</p>
+  <div class="num">5</div>
+</section>
+
+<section class="slide">
+  <h2><small>Programación reactiva</small>Eventos como flujos en el tiempo</h2>
+  <div class="dos">
+    <div>
+      <p>Una tecla, un clic, un mensaje de Kafka o la respuesta de una API son valores que van llegando con el tiempo.</p>
+      <p>En RxJS ese flujo es un <b>Observable</b>. Se le aplican operadores igual que a una lista, pero los valores aparecen cuando ocurren, no todos de una vez.</p>
+    </div>
+    <div class="caja">
+      <h3>Piezas básicas</h3>
+      <ul style="font-size:22px">
+        <li><b>Observable</b>: la fuente del flujo</li>
+        <li><b>Operador</b>: transforma el flujo (<span class="chip" style="font-size:18px">map</span> <span class="chip" style="font-size:18px">filter</span>)</li>
+        <li><b>Suscripción</b>: quien escucha; al cancelarla se libera lo que usaba</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">6</div>
+</section>
+
+<section class="slide">
+  <h2><small>Programación reactiva</small>Diagrama de canicas: <span class="chip">debounceTime</span> y <span class="chip">switchMap</span></h2>
+  <svg viewBox="0 0 1136 420" width="1136" height="420" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, sans-serif">
+    <defs><marker id="fl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa6c0"/></marker></defs>
+    <g stroke="#9aa6c0" stroke-width="3" marker-end="url(#fl)">
+      <line x1="170" y1="60" x2="1110" y2="60"/><line x1="170" y1="180" x2="1110" y2="180"/><line x1="170" y1="300" x2="1110" y2="300"/>
+    </g>
+    <g fill="#eef1f8" font-size="20"><text x="0" y="66">Teclas</text><text x="0" y="186">debounceTime</text><text x="0" y="306">switchMap</text></g>
+    <g font-size="19" text-anchor="middle" font-weight="700" fill="#0f1626">
+      <rect x="212" y="40" width="76" height="40" rx="20" fill="#6ea8ff"/><text x="250" y="67">r</text><rect x="312" y="40" width="76" height="40" rx="20" fill="#6ea8ff"/><text x="350" y="67">re</text><rect x="412" y="40" width="76" height="40" rx="20" fill="#6ea8ff"/><text x="450" y="67">rea</text><rect x="512" y="40" width="76" height="40" rx="20" fill="#6ea8ff"/><text x="550" y="67">reac</text><rect x="612" y="40" width="76" height="40" rx="20" fill="#6ea8ff"/><text x="650" y="67">react</text>
+      <rect x="912" y="160" width="76" height="40" rx="20" fill="#6ea8ff"/><text x="950" y="187">react</text>
+      <circle cx="950" cy="300" r="22" fill="#5fd68b"/><text x="950" y="308">✓</text>
+    </g>
+    <path d="M650 90 V130 H950 V150" fill="none" stroke="#6ea8ff" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="700" y="122" fill="#9aa6c0" font-size="18">300 ms sin teclas nuevas</text>
+    <line x1="950" y1="210" x2="950" y2="270" stroke="#5fd68b" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="928" y="248" fill="#5fd68b" font-size="18" text-anchor="end">resultados de «react»</text>
+    <text x="170" y="370" fill="#f2b35e" font-size="19">Si llegara otra tecla con la petición en vuelo, switchMap la cancela y lanza la nueva.</text>
+    <text x="170" y="400" fill="#9aa6c0" font-size="18">El eje horizontal es el tiempo. Teclas cada 100 ms en este ejemplo.</text>
+  </svg>
+  <div class="num">7</div>
+</section>
+
+<section class="slide">
+  <h2><small>Cómo se complementan</small>Lo funcional dentro de lo reactivo</h2>
+  <div class="caja"><pre>entrada$.<span class="f">pipe</span>(
+  <span class="f">map</span>(texto =&gt; texto.<span class="f">trim</span>()),   <span class="c">// función pura</span>
+  <span class="f">debounceTime</span>(300),            <span class="c">// maneja el tiempo</span>
+  <span class="f">distinctUntilChanged</span>(),       <span class="c">// ignora repetidos</span>
+  <span class="f">switchMap</span>(q =&gt; <span class="f">buscar</span>(q)),     <span class="c">// cancela la petición anterior</span>
+  <span class="f">catchError</span>(e =&gt; <span class="f">of</span>({ lista: [], error: e }))
+)</pre></div>
+  <ul style="margin-top:26px">
+    <li>Lo reactivo se encarga del tiempo y la concurrencia.</li>
+    <li>Lo funcional se encarga de transformar los datos sin efectos ocultos.</li>
+    <li>En arquitectura es la base de los sistemas dirigidos por eventos (colas, Kafka, WebSockets).</li>
+  </ul>
+  <div class="num">8</div>
+</section>
+
+<section class="slide">
+  <h2><small>Caso de prueba</small>El problema: respuestas fuera de orden</h2>
+  <div class="dos">
+    <div>
+      <p>Un autocompletado pide resultados mientras la persona escribe.</p>
+      <p>Las consultas cortas devuelven más resultados y tardan más. En la API simulada:</p>
+      <p><span class="chip">r</span> 740 ms &nbsp; <span class="chip">re</span> 580 ms<br><span class="chip">rea</span> 420 ms &nbsp; <span class="chip">react</span> 120 ms</p>
+    </div>
+    <div class="caja">
+      <h3>Escribiendo «react» rápido</h3>
+      <p style="font-size:22px">Se piden cinco consultas. Las respuestas llegan al revés: primero «react», al final «r».</p>
+      <p style="font-size:22px" class="suave">Si la última en llegar gana, la pantalla muestra resultados de «r» aunque el campo diga «react».</p>
+    </div>
+  </div>
+  <p class="suave" style="margin-top:26px">Las latencias son fijas para que cualquiera repita el experimento y obtenga lo mismo.</p>
+  <div class="num">9</div>
+</section>
+
+<section class="slide">
+  <h2><small>Caso de prueba</small>Las dos versiones</h2>
+  <div class="dos">
+    <div class="caja mal"><h3>Imperativa</h3><pre><span class="f">alEscribir</span>(texto) {
+  <span class="k">const</span> q = texto.<span class="f">trim</span>();
+  <span class="f">alSolicitar</span>(q);
+  <span class="f">buscar</span>(q)
+    .<span class="f">then</span>(lista =&gt;
+      <span class="f">alMostrar</span>(q, lista))
+    .<span class="f">catch</span>(...);
+}</pre><p class="suave" style="font-size:20px; margin-top:12px">Una petición por tecla. Lo que llegue, se muestra.</p></div>
+    <div class="caja bien"><h3>Reactiva</h3><pre>entrada$.<span class="f">pipe</span>(
+  <span class="f">map</span>(t =&gt; t.<span class="f">trim</span>()),
+  <span class="f">debounceTime</span>(300),
+  <span class="f">distinctUntilChanged</span>(),
+  <span class="f">switchMap</span>(q =&gt; <span class="f">buscar</span>(q)),
+  <span class="f">catchError</span>(...)
+)</pre><p class="suave" style="font-size:20px; margin-top:12px">Espera, no repite y cancela lo viejo.</p></div>
+  </div>
+  <div class="num">10</div>
+</section>
+
+<section class="slide">
+  <h2><small>Caso de prueba</small>Resultados</h2>
+  <table>
+    <tr><th>Escenario</th><th>Imperativa</th><th>Reactiva</th></tr>
+    <tr><td>«react» rápido (100 ms por tecla)<br><span class="suave" style="font-size:18px">Peticiones enviadas</span></td><td>5</td><td>1</td></tr>
+    <tr><td><span class="suave" style="font-size:18px">Resultado que queda en pantalla</span></td><td class="m">«r» (incorrecto)</td><td class="b">«react» (correcto)</td></tr>
+    <tr><td>«react» lento (450 ms por tecla)<br><span class="suave" style="font-size:18px">Peticiones / canceladas</span></td><td>5 / 0</td><td>5 / 2</td></tr>
+    <tr><td><span class="suave" style="font-size:18px">Resultado que queda en pantalla</span></td><td class="b">«react» (correcto)</td><td class="b">«react» (correcto)</td></tr>
+    <tr><td>Pruebas automáticas (reloj simulado)</td><td colspan="2">13 de 13 pasan: 6 funcionales y 7 de los buscadores</td></tr>
+  </table>
+  <p class="suave" style="margin-top:22px; font-size:20px">Medido en Chromium con la API simulada. Rápido, la versión imperativa muestra «react» a los 526 ms y lo reemplaza por «r» a los 740 ms. La reactiva lo muestra a los 823 ms y ahí se queda.</p>
+  <div class="num">11</div>
+</section>
+
+<section class="slide">
+  <h2><small>Hallazgos</small>Costos y cuándo no usarlo</h2>
+  <div class="dos">
+    <div class="caja"><h3>Costos que vimos</h3>
+      <ul style="font-size:22px">
+        <li>El debounce agrega 300 ms antes de pedir.</li>
+        <li>Escribiendo lento, la reactiva hizo las mismas 5 peticiones: la ventaja es la corrección, no el ahorro.</li>
+        <li>Hay que aprender operadores, y depurar una cadena es más difícil que un ciclo.</li>
+      </ul></div>
+    <div class="caja"><h3>Cuándo conviene</h3>
+      <ul style="font-size:22px">
+        <li>Varios eventos asíncronos que se pisan: búsquedas, sockets, ubicación en vivo.</li>
+        <li>Cuando hay que cancelar, reintentar o combinar flujos.</li>
+        <li>Para un botón que envía un formulario, async/await alcanza.</li>
+      </ul></div>
+  </div>
+  <p class="suave" style="margin-top:24px; font-size:20px">Limitación del experimento: API simulada con latencias fijas, un solo caso de uso y medición en un solo navegador.</p>
+  <div class="num">12</div>
+</section>
+
+<section class="slide">
+  <h2><small>Conclusiones</small>Lo que nos llevamos</h2>
+  <ul>
+    <li>Lo funcional hace el código predecible y fácil de probar: funciones puras, datos que no cambian.</li>
+    <li>Lo reactivo hace manejable el tiempo: espera, cancela y recupera errores con operadores en vez de banderas y casos especiales.</li>
+    <li>El fallo de la versión imperativa depende del ritmo y de la red; por eso se escapa en desarrollo.</li>
+    <li>Juntas dan una forma ordenada de resolver problemas de concurrencia en la interfaz y en la arquitectura.</li>
+  </ul>
+  <p class="suave" style="margin-top:20px; font-size:18px">Referencias: documentación de RxJS (rxjs.dev) · ReactiveX (reactivex.io) · Manifiesto Reactivo (reactivemanifesto.org) · J. Hughes, «Why Functional Programming Matters», 1989.</p>
+  <div class="num">13</div>
+</section>
+</body></html>

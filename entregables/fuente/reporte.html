@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Programación funcional y reactiva: reporte</title>
+<style>
+  body { font:11pt/1.55 "DejaVu Serif", Georgia, serif; color:#1b1f2a; margin:0; }
+  h1 { font:700 24pt/1.2 "DejaVu Sans", sans-serif; margin:0 0 6pt; }
+  h2 { font:700 15pt "DejaVu Sans", sans-serif; margin:22pt 0 6pt; color:#26357a; page-break-after:avoid; }
+  h3 { font:700 11.5pt "DejaVu Sans", sans-serif; margin:14pt 0 4pt; page-break-after:avoid; }
+  p { margin:0 0 8pt; text-align:justify; }
+  ul, ol { margin:0 0 8pt; padding-left:20pt; } li { margin-bottom:3pt; }
+  .portada { text-align:left; padding-top:70mm; page-break-after:always; }
+  .portada .mat { font:11pt "DejaVu Sans", sans-serif; color:#555; letter-spacing:.06em; text-transform:uppercase; margin-bottom:12pt; }
+  .portada .sub { font:14pt "DejaVu Sans", sans-serif; color:#444; margin-bottom:40pt; }
+  .portada .dato { font:11pt "DejaVu Sans", sans-serif; color:#444; margin:2pt 0; }
+  pre { background:#f3f4f8; border-left:3pt solid #6b7bd6; padding:8pt 10pt; font:8.6pt/1.45 "DejaVu Sans Mono", Consolas, monospace; white-space:pre-wrap; margin:6pt 0 10pt; page-break-inside:avoid; }
+  code { font:9.5pt "DejaVu Sans Mono", monospace; background:#eef0f6; padding:0 3pt; border-radius:2pt; }
+  table { border-collapse:collapse; width:100%; margin:6pt 0 10pt; font:9.5pt "DejaVu Sans", sans-serif; page-break-inside:avoid; }
+  th, td { border:1pt solid #c9cedd; padding:5pt 7pt; text-align:left; vertical-align:top; }
+  th { background:#e8ebf7; }
+  .mal { color:#b3261e; font-weight:700; } .bien { color:#1b7a44; font-weight:700; }
+  figure { margin:8pt 0 12pt; text-align:center; page-break-inside:avoid; } figcaption { font:9pt "DejaVu Sans", sans-serif; color:#555; margin-top:4pt; }
+  .nota { background:#fff8e6; border-left:3pt solid #e0a526; padding:6pt 10pt; font-size:10pt; margin:8pt 0 10pt; page-break-inside:avoid; }
+</style></head><body>
+
+<div class="portada">
+  <div class="mat">Arquitectura de Software · 8.º semestre · 2026-2</div>
+  <h1>Programación funcional y reactiva</h1>
+  <div class="sub">Explicación conceptual y caso de prueba: un buscador con autocompletado escrito de dos maneras</div>
+  <div class="dato">Integrantes: [nombres del grupo]</div>
+  <div class="dato">Fecha: 25 de noviembre de 2026</div>
+  <div class="dato">Video: [URL del video]</div>
+  <div class="dato">Código: carpeta <code>demo/</code> del proyecto (JavaScript, RxJS 7.8.1)</div>
+</div>
+
+<h2>1. Introducción</h2>
+<p>La programación funcional y la programación reactiva aparecen con frecuencia cuando se habla de arquitectura de software: la primera por la forma de construir componentes predecibles y fáciles de probar, la segunda por la manera de manejar eventos que llegan en momentos impredecibles. Este reporte explica ambas ideas y las pone a prueba con un caso pequeño y repetible.</p>
+<p>El objetivo es responder una pregunta concreta: ¿qué cambia, en comportamiento y no solo en estilo, al escribir un autocompletado de forma imperativa frente a escribirlo con operadores reactivos sobre funciones puras? El caso se grabó en un video y se acompaña de una presentación. El código fuente y las pruebas están en la carpeta <code>demo/</code>.</p>
+
+<h2>2. Programación funcional</h2>
+<p>La programación funcional construye programas combinando funciones y evitando el estado compartido que cambia. Tres ideas la resumen.</p>
+<h3>2.1 Funciones puras</h3>
+<p>Una función es pura si con los mismos argumentos devuelve siempre el mismo resultado y no lee ni modifica nada fuera de ella. Eso las hace fáciles de probar, porque no hace falta preparar un entorno, y seguras de ejecutar en cualquier orden. En los ejemplos del demo, una función que acumula en una variable externa devuelve 10 y luego 20 con la misma llamada, mientras que la suma pura devuelve 20 las dos veces.</p>
+<h3>2.2 Inmutabilidad</h3>
+<p>En lugar de modificar un dato se crea una copia con el cambio. Quien tenía una referencia al original no ve que cambie por sorpresa. En el demo el catálogo de búsqueda está congelado con <code>Object.freeze</code>, y una prueba confirma que después de buscar el catálogo es idéntico.</p>
+<h3>2.3 Composición y funciones de orden superior</h3>
+<p>Las funciones de orden superior reciben o devuelven otras funciones (<code>map</code>, <code>filter</code>, <code>reduce</code>). La composición encadena funciones pequeñas de modo que la salida de una es la entrada de la siguiente. El motor de búsqueda del caso es una composición:</p>
+<pre>const pipe = (...fns) => (valor) => fns.reduce((acc, fn) => fn(acc), valor);
+
+const buscarEnCatalogo = (catalogo, consulta, maximo = 8) =>
+  pipe(
+    filtrarPor(coincideCon(consulta)),
+    ordenarPor(puntaje(consulta)),
+    limitar(maximo)
+  )(catalogo);</pre>
+<h3>2.4 Imperativo contra declarativo</h3>
+<p>Calcular el total de los pedidos pagados con un ciclo exige una variable que cambia y un índice. Con <code>filter</code>, <code>map</code> y <code>reduce</code> se declara qué se quiere y el recorrido queda oculto. Ambas versiones dan el mismo resultado (400000 en el ejemplo); la diferencia está en cuánto estado hay que seguir con la vista.</p>
+
+<h2>3. Programación reactiva</h2>
+<p>La programación reactiva modela los eventos como flujos de valores en el tiempo. Un clic, una tecla, un mensaje de una cola o la respuesta de una API son valores que van apareciendo. En RxJS un flujo es un <em>Observable</em>, se transforma con <em>operadores</em> y quien lo escucha mantiene una <em>suscripción</em> que puede cancelar para liberar recursos.</p>
+<h3>3.1 Operadores usados en el caso</h3>
+<table>
+  <tr><th>Operador</th><th>Qué hace</th><th>Problema que resuelve aquí</th></tr>
+  <tr><td><code>map</code></td><td>Transforma cada valor</td><td>Limpiar el texto con <code>trim</code></td></tr>
+  <tr><td><code>debounceTime(300)</code></td><td>Emite el último valor tras 300 ms sin nuevos</td><td>No pedir una consulta por cada tecla</td></tr>
+  <tr><td><code>distinctUntilChanged</code></td><td>Ignora un valor igual al anterior</td><td>No repetir la misma consulta</td></tr>
+  <tr><td><code>switchMap</code></td><td>Lanza una tarea por valor y cancela la anterior si llega otro</td><td>Que una respuesta vieja nunca llegue a la pantalla</td></tr>
+  <tr><td><code>catchError</code></td><td>Convierte un error en un valor</td><td>Que un fallo del servidor no termine el flujo</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 760 250" width="640" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, sans-serif">
+  <defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#555"/></marker></defs>
+  <g stroke="#555" stroke-width="2" marker-end="url(#a)"><line x1="120" y1="40" x2="750" y2="40"/><line x1="120" y1="120" x2="750" y2="120"/><line x1="120" y1="200" x2="750" y2="200"/></g>
+  <g font-size="13" fill="#222"><text x="0" y="45">Teclas</text><text x="0" y="125">debounceTime</text><text x="0" y="205">switchMap</text></g>
+  <g font-size="12" font-weight="700" text-anchor="middle" fill="#fff">
+    <rect x="152" y="27" width="56" height="26" rx="13" fill="#4a5bd8"/><text x="180" y="45">r</text>
+    <rect x="222" y="27" width="56" height="26" rx="13" fill="#4a5bd8"/><text x="250" y="45">re</text>
+    <rect x="292" y="27" width="56" height="26" rx="13" fill="#4a5bd8"/><text x="320" y="45">rea</text>
+    <rect x="362" y="27" width="56" height="26" rx="13" fill="#4a5bd8"/><text x="390" y="45">reac</text>
+    <rect x="432" y="27" width="56" height="26" rx="13" fill="#4a5bd8"/><text x="460" y="45">react</text>
+    <rect x="622" y="107" width="56" height="26" rx="13" fill="#4a5bd8"/><text x="650" y="125">react</text>
+    <circle cx="650" cy="200" r="14" fill="#1b7a44"/><text x="650" y="205">✓</text>
+  </g>
+  <path d="M460 56 V84 H650 V104" fill="none" stroke="#4a5bd8" stroke-dasharray="4 4"/>
+  <text x="480" y="80" font-size="11" fill="#555">300 ms sin teclas nuevas</text>
+  <line x1="650" y1="136" x2="650" y2="184" stroke="#1b7a44" stroke-dasharray="4 4"/>
+  <text x="634" y="164" font-size="11" fill="#1b7a44" text-anchor="end">resultados de «react»</text>
+</svg>
+<figcaption>Figura 1. Diagrama de canicas del caso. El eje horizontal es el tiempo; las teclas llegan cada 100 ms.</figcaption>
+</figure>
+<h3>3.2 Relación con la arquitectura</h3>
+<p>Lo mismo que se hace con teclas se hace con mensajes de una cola, eventos de un broker como Kafka o mensajes de un WebSocket: son flujos asíncronos que hay que filtrar, combinar, reintentar o cancelar. La programación reactiva da operadores para eso en lugar de banderas y temporizadores escritos a mano. En el proyecto QUICKPATCH, que usa una arquitectura dirigida por eventos, la ubicación del técnico en vivo o el seguimiento de una solicitud son candidatos naturales a este estilo.</p>
+<h3>3.3 Cómo se combinan las dos ideas</h3>
+<p>Dentro de cada operador reactivo van funciones puras. Lo reactivo se encarga del tiempo y de la concurrencia, y lo funcional de transformar los datos sin efectos ocultos. En el caso, <code>map</code> recibe una función pura que limpia el texto, y <code>switchMap</code> llama a una API cuyo resultado sale de <code>buscarEnCatalogo</code>, también pura.</p>
+
+<h2>4. Caso de prueba: autocompletado</h2>
+<h3>4.1 Diseño</h3>
+<p>Se escribió el mismo buscador de dos maneras sobre la misma API simulada. El catálogo tiene 44 lenguajes y herramientas conocidas. La API tarda más con consultas cortas, porque devuelve más resultados: <code>latencia = max(120, 900 − 160 × letras)</code> milisegundos, es decir, 740 ms para «r», 580 para «re», 420 para «rea», 260 para «reac» y 120 para «react». Las latencias son fijas para que el experimento se pueda repetir con el mismo resultado. Si la consulta es <code>error</code>, la API responde con un fallo.</p>
+<p>Una sola caja de texto alimenta ambas versiones. La interfaz (<code>index.html</code>) muestra para cada una el número de peticiones, las canceladas, un registro con tiempos y un aviso rojo cuando lo que se muestra no corresponde con lo escrito.</p>
+<table>
+  <tr><th>Archivo</th><th>Contenido</th></tr>
+  <tr><td><code>src/funcional.js</code></td><td>Funciones puras: <code>pipe</code>, <code>normalizar</code>, <code>buscarEnCatalogo</code></td></tr>
+  <tr><td><code>src/api-falsa.js</code></td><td>API simulada con latencia por consulta y soporte de cancelación (<code>AbortSignal</code>)</td></tr>
+  <tr><td><code>src/imperativo.js</code></td><td>Versión imperativa: una petición por tecla</td></tr>
+  <tr><td><code>src/reactivo.js</code></td><td>Versión reactiva con RxJS</td></tr>
+  <tr><td><code>test/</code></td><td>13 pruebas automáticas con reloj simulado</td></tr>
+</table>
+<h3>4.2 Versión imperativa</h3>
+<pre>alEscribir(texto) {
+  const consulta = texto.trim();
+  if (consulta === '') return alMostrar('', []);
+  alSolicitar(consulta);
+  buscar(consulta)
+    .then((lista) => alMostrar(consulta, lista))   // pisa lo anterior aunque sea viejo
+    .catch((error) => alMostrar(consulta, [], error.message));
+}</pre>
+<h3>4.3 Versión reactiva</h3>
+<pre>entrada$.pipe(
+  map((texto) => texto.trim()),
+  debounceTime(300),
+  distinctUntilChanged(),
+  switchMap((consulta) =>
+    consulta === ''
+      ? of({ consulta, lista: [] })
+      : comoObservable(buscar, consulta, { alSolicitar, alCancelar }).pipe(
+          map((lista) => ({ consulta, lista })),
+          catchError((error) => of({ consulta, lista: [], error: error.message }))
+        )
+  )
+).subscribe(({ consulta, lista, error }) => alMostrar(consulta, lista, error));</pre>
+<p><code>comoObservable</code> envuelve la petición en un Observable. Al desuscribirse, que es lo que hace <code>switchMap</code> cuando llega una consulta nueva, aborta la petición con <code>AbortController</code>. Así una petición en vuelo se cancela de verdad y no solo se ignora su respuesta.</p>
+
+<h3>4.4 Resultados</h3>
+<table>
+  <tr><th>Escenario</th><th>Medida</th><th>Imperativa</th><th>Reactiva</th></tr>
+  <tr><td rowspan="2">«react» rápido, una tecla cada 100 ms</td><td>Peticiones enviadas</td><td>5</td><td>1</td></tr>
+  <tr><td>Resultado final en pantalla</td><td class="mal">«r» (incorrecto)</td><td class="bien">«react» (correcto)</td></tr>
+  <tr><td rowspan="3">«react» lento, una tecla cada 450 ms</td><td>Peticiones enviadas</td><td>5</td><td>5</td></tr>
+  <tr><td>Peticiones canceladas</td><td>0</td><td>2 («r» y «re»)</td></tr>
+  <tr><td>Resultado final en pantalla</td><td class="bien">«react» (correcto)</td><td class="bien">«react» (correcto)</td></tr>
+  <tr><td>Servidor lento (1000 ms fijos), escritura lenta</td><td>Canceladas / mostradas</td><td>no medido</td><td>4 canceladas, solo se muestra «react»</td></tr>
+  <tr><td>Consulta «error»</td><td>Estado del flujo</td><td class="bien" colspan="2" style="font-weight:400;color:inherit">Reactiva: muestra el error y una prueba confirma que la siguiente consulta funciona. Imperativa: no se midió</td></tr>
+  <tr><td>Pruebas automáticas</td><td>Aprobadas</td><td colspan="2">13 de 13 (6 de la parte funcional, 7 de los buscadores)</td></tr>
+</table>
+<p>Escribiendo rápido, la versión imperativa recibe primero la respuesta de «react» (a los 526 ms de la primera tecla, en la corrida medida en Chromium) y después, una a una, las de «reac», «rea», «re» y «r», que la reemplazan. A los 740 ms la pantalla muestra resultados de «r» con el campo diciendo «react». La versión reactiva espera 300 ms tras la última tecla, hace una sola petición y muestra su respuesta a los 823 ms.</p>
+
+<h2>5. Hallazgos y limitaciones</h2>
+<ul>
+  <li><b>El fallo depende del ritmo.</b> Con escritura lenta la versión imperativa también quedó correcta, porque cada respuesta alcanzó a llegar antes de la siguiente petición. Un fallo así puede pasar desapercibido en desarrollo, con red local, y aparecer en producción con redes lentas o servidores cargados.</li>
+  <li><b>La ventaja no es hacer menos peticiones.</b> Solo con escritura rápida la reactiva envió menos. Con escritura lenta envió las mismas cinco y canceló dos. La ventaja medida es que el resultado final es correcto en ambos ritmos.</li>
+  <li><b>El debounce tiene un costo de espera.</b> En el escenario rápido la versión reactiva mostró el resultado correcto a los 823 ms. La imperativa lo mostró antes (526 ms) pero luego lo perdió.</li>
+  <li><b>Costo de aprendizaje y depuración.</b> Los operadores hay que conocerlos y una cadena es más difícil de depurar que un ciclo con un punto de interrupción. Para un botón que envía un formulario, <code>async/await</code> es suficiente.</li>
+  <li><b>Limitaciones del experimento.</b> La API es simulada con latencias fijas, hay un solo caso de uso y la medición de tiempos se hizo en una corrida en un solo navegador. Las cifras de peticiones y los resultados finales son deterministas; los tiempos en milisegundos pueden variar unos pocos milisegundos entre corridas.</li>
+</ul>
+
+<h2>6. Conclusiones</h2>
+<ol>
+  <li>La programación funcional hace el código predecible y fácil de probar: las 6 pruebas de la parte funcional no necesitan preparar nada.</li>
+  <li>La programación reactiva permite expresar espera, cancelación y recuperación de errores como operadores. La versión reactiva corrigió la condición de carrera sin variables auxiliares ni banderas.</li>
+  <li>Las dos se complementan: lo funcional resuelve la transformación de datos y lo reactivo la coordinación en el tiempo.</li>
+  <li>Su uso se justifica cuando hay varios eventos asíncronos que se pisan o que hay que cancelar y combinar. Para interacciones simples sobra.</li>
+</ol>
+
+<h2>7. Cómo reproducir el caso</h2>
+<pre>cd proyectos/programacion-funcional-reactiva/demo
+npm run ejemplos     # ejemplos funcionales en terminal
+npm test             # 13 pruebas (probado con Node 24)
+# abrir index.html con doble clic, no necesita servidor ni internet</pre>
+<p>RxJS 7.8.1 está incluido en <code>vendor/</code>, así que no hace falta <code>npm install</code>.</p>
+
+<h2>8. Referencias</h2>
+<ul>
+  <li>RxJS. Documentación oficial. https://rxjs.dev</li>
+  <li>ReactiveX. Introducción a la programación reactiva con Observables. https://reactivex.io</li>
+  <li>Manifiesto Reactivo. https://www.reactivemanifesto.org</li>
+  <li>Hughes, J. (1989). Why Functional Programming Matters. The Computer Journal, 32(2), 98-107.</li>
+</ul>
+</body></html>
